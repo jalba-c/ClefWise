@@ -1,0 +1,88 @@
+
+# ==========================================
+# macOS
+# ==========================================
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# ==========================================
+# Xcode
+# ==========================================
+
+# User-specific settings
+xcuserdata/
+*.xcuserstate
+
+# Build artifacts
+build/
+DerivedData/
+
+# Legacy Xcode files
+*.pbxuser
+!default.pbxuser
+*.mode1v3
+!default.mode1v3
+*.mode2v3
+!default.mode2v3
+*.perspectivev3
+!default.perspectivev3
+*.xcscmblueprint
+*.xccheckout
+*.moved-aside
+
+# Header maps
+*.hmap
+
+# App packaging and debug symbols
+*.ipa
+*.dSYM
+*.dSYM.zip
+
+# Xcode Playgrounds
+timeline.xctimeline
+playground.xcworkspace
+
+# ==========================================
+# Swift Package Manager
+# ==========================================
+
+.build/
+
+# ==========================================
+# CocoaPods
+# ==========================================
+
+# Uncomment if you intentionally don't track Pods
+# Pods/
+
+# ==========================================
+# Carthage
+# ==========================================
+
+Carthage/Build/
+
+# ==========================================
+# Fastlane
+# ==========================================
+
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots/**/*.png
+fastlane/test_output/
+
+# ==========================================
+# IDEs / Editors
+# ==========================================
+
+.idea/
+.vscode/
+
+# ==========================================
+# Logs
+# ==========================================
+
+*.log
+
+
