@@ -18,11 +18,12 @@ struct StaffView: View {
     var body: some View {
         HStack(spacing: 8) {
             VStack(spacing: 0) {
-                ForEach(linesTopToBottom.enumerated(), id: \.offset) { _, note in
-                    Text(note)
+                ForEach(linesTopToBottom.enumerated(), id: \.offset) { _, letter in
+                    Text(viewModel.notation.name(forLetter: letter))
                         .font(.caption.weight(.semibold).monospaced())
                         .foregroundStyle(.secondary)
-                        .frame(width: 14, height: lineSpacing)
+                        .frame(minWidth: 14)
+                        .frame(height: lineSpacing)
                 }
             }
             .padding(.top, staffTop)
@@ -58,14 +59,16 @@ struct StaffView: View {
     }
 
     private var accessibilityLabel: String {
-        var label = "\(clef.name). Lines, bottom to top: \(clef.lineNotes.joined(separator: ", "))."
+        let notation = viewModel.notation
+        let lineNames = clef.lineNotes.map(notation.name(forLetter:)).joined(separator: ", ")
+        var label = "\(clef.name). Lines, bottom to top: \(lineNames)."
         if let current = viewModel.currentNote {
-            label += " Note \(viewModel.currentIndex + 1) of \(viewModel.notes.count): \(current.name)."
+            label += " Note \(viewModel.currentIndex + 1) of \(viewModel.notes.count): \(current.name(in: notation))."
         } else {
             label += " All notes played."
         }
         if let wrong = viewModel.wrongNote {
-            label += " Played \(wrong.name), incorrect."
+            label += " Played \(wrong.name(in: notation)), incorrect."
         }
         return label
     }

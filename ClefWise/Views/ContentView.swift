@@ -11,12 +11,24 @@ struct ContentView: View {
     let midiDevicesViewModel: MIDIDevicesViewModel
     let staffViewModel: StaffViewModel
 
+    @State private var showsNotePicker = false
+
     var body: some View {
         NavigationStack {
             MIDIDevicesView(viewModel: midiDevicesViewModel)
                 .safeAreaInset(edge: .bottom) {
                     StaffView(viewModel: staffViewModel)
                         .background(.bar)
+                }
+                .toolbar {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button("Notes", systemImage: "music.note.list") {
+                            showsNotePicker = true
+                        }
+                    }
+                }
+                .sheet(isPresented: $showsNotePicker) {
+                    NotePickerView(viewModel: staffViewModel)
                 }
         }
     }
