@@ -13,6 +13,10 @@ struct ContentView: View {
     var body: some View {
         NavigationStack {
             MIDIDevicesView(viewModel: midiDevicesViewModel)
+                .safeAreaInset(edge: .bottom) {
+                    StaffView(clef: .treble)
+                        .background(.bar)
+                }
         }
     }
 }
