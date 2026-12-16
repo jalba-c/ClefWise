@@ -77,10 +77,16 @@ struct StaffView: View {
 
     private var noteSymbol: some View {
         ZStack(alignment: .topLeading) {
-            noteHead(viewModel.currentNote, color: .primary, centerX: noteCenterX)
+            // A correct key sits exactly on the target, so it shows as the target turning light gray.
+            let isCorrect = viewModel.playedNote?.isCorrect == true
+            noteHead(
+                viewModel.currentNote,
+                color: isCorrect ? Color(uiColor: .systemGray3) : .primary,
+                centerX: noteCenterX
+            )
 
-            if let played = viewModel.playedNote {
-                noteHead(played.note, color: played.isCorrect ? .green : .red, centerX: noteCenterX)
+            if let played = viewModel.playedNote, !played.isCorrect {
+                noteHead(played.note, color: .primary, centerX: noteCenterX)
                     .transition(.opacity)
             }
         }
@@ -161,7 +167,7 @@ private func previewViewModel(
     .task {
         let model = previewViewModel(clef: .treble, inputService: inputService)
         viewModel = model
-        // A wrong key (red), then the target (green), which brings a new target after it fades.
+        // A wrong key (a second black note), then the target (turns light gray), which brings a new target.
         try? await Task.sleep(for: .seconds(1))
         inputService.send(.noteOn(channel: 0, note: UInt8(model.currentNote.midiNote == 60 ? 62 : 60), velocity: 96))
         try? await Task.sleep(for: .seconds(3))
