@@ -20,6 +20,13 @@ final class StaffViewModel {
     /// A wrong key, shown in the current note's column for `feedbackDuration`.
     private(set) var wrongNote: StaffNote?
 
+    /// Letters the set may use, in every octave on the staff; chosen in the note picker.
+    private(set) var selectedLetters: Set<String> = Set(StaffNote.letters)
+    /// Whether the set may use notes on two ledger lines above and below the staff.
+    private(set) var usesExtendedRange = false
+    /// How note names are written on the staff labels and in the note picker.
+    private(set) var notation: NoteNotation = .letters
+
     var isComplete: Bool { currentIndex >= notes.count }
     var currentNote: StaffNote? { isComplete ? nil : notes[currentIndex] }
 
@@ -44,18 +51,32 @@ final class StaffViewModel {
         newSet()
     }
 
-    /// Replaces the notes with a new random set, no note repeating back to back, and starts over.
+    /// Replaces the notes with a new random set using every octave of `selectedLetters`,
+    /// no note repeating back to back unless only one is possible, and starts over.
     func newSet() {
         feedbackTask?.cancel()
         feedbackTask = nil
         wrongNote = nil
         currentIndex = 0
 
+        let pool = StaffNote.all(clef: clef, extendedRange: usesExtendedRange).filter { selectedLetters.contains($0.letter) }
         var set: [StaffNote] = []
         for _ in 0..<Self.noteCount {
-            set.append(StaffNote.random(clef: clef, excluding: set.last))
+            guard let note = StaffNote.random(from: pool, excluding: set.last) else { break }
+            set.append(note)
         }
         notes = set
+    }
+
+    /// Applies the note picker's choices. A new set starts only if the letters or range changed.
+    /// An empty letter selection is ignored.
+    func apply(letters: Set<String>, usesExtendedRange: Bool, notation: NoteNotation) {
+        guard !letters.isEmpty else { return }
+        self.notation = notation
+        guard letters != selectedLetters || usesExtendedRange != self.usesExtendedRange else { return }
+        selectedLetters = letters
+        self.usesExtendedRange = usesExtendedRange
+        newSet()
     }
 
     /// Listens for keys from Bluetooth and wired MIDI sources until the calling task is cancelled.
