@@ -14,10 +14,11 @@ struct ClefWiseApp: App {
         bluetoothService: BluetoothMIDIService(),
         inputService: MIDIInputService()
     )
+    @State private var staffViewModel = StaffViewModel(clef: .treble)
 
     var body: some Scene {
         WindowGroup {
-            ContentView(midiDevicesViewModel: midiDevicesViewModel)
+            ContentView(midiDevicesViewModel: midiDevicesViewModel, staffViewModel: staffViewModel)
         }
     }
 }

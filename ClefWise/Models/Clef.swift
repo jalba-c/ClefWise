@@ -21,6 +21,15 @@ enum Clef {
         }
     }
 
+    /// Diatonic index (octave × 7 + letter, C = 0) of the bottom line's note:
+    /// E4 for treble, G2 for bass.
+    var bottomLineDiatonicIndex: Int {
+        switch self {
+        case .treble: 4 * 7 + 2
+        case .bass: 2 * 7 + 4
+        }
+    }
+
     var symbol: String {
         switch self {
         case .treble: "𝄞"
