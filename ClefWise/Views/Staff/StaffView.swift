@@ -44,14 +44,22 @@ struct StaffView: View {
         .padding(.horizontal)
         .padding(.top, lineSpacing * 2.5)
         .padding(.bottom, lineSpacing * 2.5)
+        .clipped()
         .contentShape(Rectangle())
         .onTapGesture { viewModel.nextNote() }
+        .task { await viewModel.observeMIDI() }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(
-            "\(clef.name). Lines, bottom to top: \(clef.lineNotes.joined(separator: ", ")). Note: \(viewModel.currentNote.name)"
-        )
+        .accessibilityLabel(accessibilityLabel)
         .accessibilityHint("Shows a new note")
         .accessibilityAddTraits(.isButton)
+    }
+
+    private var accessibilityLabel: String {
+        var label = "\(clef.name). Lines, bottom to top: \(clef.lineNotes.joined(separator: ", ")). Note: \(viewModel.currentNote.name)"
+        if let played = viewModel.playedNote {
+            label += ". Played \(played.note.name), \(played.isCorrect ? "correct" : "incorrect")"
+        }
+        return label
     }
 
     // MARK: - Note
@@ -68,22 +76,36 @@ struct StaffView: View {
     }
 
     private var noteSymbol: some View {
-        let note = viewModel.currentNote
-        return ZStack(alignment: .topLeading) {
+        ZStack(alignment: .topLeading) {
+            noteHead(viewModel.currentNote, color: .primary, centerX: noteCenterX)
+
+            if let played = viewModel.playedNote {
+                noteHead(played.note, color: played.isCorrect ? .green : .red, centerX: noteCenterX)
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeOut, value: viewModel.playedNote)
+    }
+
+    /// A note head with any ledger lines it needs, centered at `centerX`.
+    private func noteHead(_ note: StaffNote, color: Color, centerX: CGFloat) -> some View {
+        ZStack(alignment: .topLeading) {
             ForEach(note.ledgerLinePositions, id: \.self) { position in
                 Rectangle()
                     .fill(.primary)
                     .frame(width: noteHeadWidth * 2, height: 1)
-                    .offset(x: noteCenterX - noteHeadWidth, y: y(forPosition: position) - 0.5)
+                    .offset(x: centerX - noteHeadWidth, y: y(forPosition: position) - 0.5)
             }
 
             Ellipse()
-                .fill(.primary)
+                .fill(color)
                 .frame(width: noteHeadWidth, height: lineSpacing)
                 .rotationEffect(.degrees(-20))
-                .offset(x: noteCenterX - noteHeadWidth / 2, y: y(forPosition: note.position) - lineSpacing / 2)
+                .offset(x: centerX - noteHeadWidth / 2, y: y(forPosition: note.position) - lineSpacing / 2)
         }
     }
+
+    // MARK: - Clef
 
     private var clefSymbol: some View {
         Text(clef.symbol)
@@ -112,10 +134,37 @@ struct StaffView: View {
     }
 }
 
+private func previewViewModel(
+    clef: Clef,
+    inputService: MIDIInputServiceProtocol = MockMIDIInputService()
+) -> StaffViewModel {
+    StaffViewModel(clef: clef, bluetoothService: MockBluetoothMIDIService(), inputService: inputService)
+}
+
 #Preview("Treble") {
-    StaffView(viewModel: StaffViewModel(clef: .treble))
+    StaffView(viewModel: previewViewModel(clef: .treble))
 }
 
 #Preview("Bass") {
-    StaffView(viewModel: StaffViewModel(clef: .bass))
+    StaffView(viewModel: previewViewModel(clef: .bass))
+}
+
+#Preview("Played notes") {
+    @Previewable @State var inputService = MockMIDIInputService()
+    @Previewable @State var viewModel: StaffViewModel?
+
+    VStack {
+        if let viewModel {
+            StaffView(viewModel: viewModel)
+        }
+    }
+    .task {
+        let model = previewViewModel(clef: .treble, inputService: inputService)
+        viewModel = model
+        // A wrong key (red), then the target (green), which brings a new target after it fades.
+        try? await Task.sleep(for: .seconds(1))
+        inputService.send(.noteOn(channel: 0, note: UInt8(model.currentNote.midiNote == 60 ? 62 : 60), velocity: 96))
+        try? await Task.sleep(for: .seconds(3))
+        inputService.send(.noteOn(channel: 0, note: UInt8(model.currentNote.midiNote), velocity: 96))
+    }
 }

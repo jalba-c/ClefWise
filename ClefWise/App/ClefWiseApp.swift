@@ -9,12 +9,23 @@ import SwiftUI
 
 @main
 struct ClefWiseApp: App {
+    @State private var midiDevicesViewModel: MIDIDevicesViewModel
+    @State private var staffViewModel: StaffViewModel
+
     /// Composition root: services are created once and injected into view models.
-    @State private var midiDevicesViewModel = MIDIDevicesViewModel(
-        bluetoothService: BluetoothMIDIService(),
-        inputService: MIDIInputService()
-    )
-    @State private var staffViewModel = StaffViewModel(clef: .treble)
+    init() {
+        let bluetoothService = BluetoothMIDIService()
+        let inputService = MIDIInputService()
+        _midiDevicesViewModel = State(initialValue: MIDIDevicesViewModel(
+            bluetoothService: bluetoothService,
+            inputService: inputService
+        ))
+        _staffViewModel = State(initialValue: StaffViewModel(
+            clef: .treble,
+            bluetoothService: bluetoothService,
+            inputService: inputService
+        ))
+    }
 
     var body: some Scene {
         WindowGroup {
