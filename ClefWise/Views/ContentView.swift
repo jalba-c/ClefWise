@@ -23,8 +23,10 @@ struct ContentView: View {
 }
 
 #Preview {
-    ContentView(midiDevicesViewModel: MIDIDevicesViewModel(
-        bluetoothService: MockBluetoothMIDIService(),
-        inputService: MockMIDIInputService()
-    ), staffViewModel: StaffViewModel(clef: .treble))
+    let bluetoothService = MockBluetoothMIDIService()
+    let inputService = MockMIDIInputService()
+    ContentView(
+        midiDevicesViewModel: MIDIDevicesViewModel(bluetoothService: bluetoothService, inputService: inputService),
+        staffViewModel: StaffViewModel(clef: .treble, bluetoothService: bluetoothService, inputService: inputService)
+    )
 }
