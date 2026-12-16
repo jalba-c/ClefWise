@@ -5,8 +5,8 @@
 
 import SwiftUI
 
-/// A five-line musical staff showing its clef and a note, with each line labeled by its note letter.
-/// Tapping the staff shows a new random note.
+/// A five-line musical staff with its clef and a scrolling row of notes to play in order,
+/// with each line labeled by its note letter. Tapping the staff shows a new set of notes.
 struct StaffView: View {
     let viewModel: StaffViewModel
     var lineSpacing: CGFloat = 14
@@ -25,72 +25,118 @@ struct StaffView: View {
                         .frame(width: 14, height: lineSpacing)
                 }
             }
+            .padding(.top, staffTop)
+            .padding(.bottom, staffBottom)
 
-            VStack(spacing: 0) {
-                ForEach(linesTopToBottom.indices, id: \.self) { _ in
-                    Rectangle()
-                        .fill(.primary)
-                        .frame(height: 1)
-                        .frame(height: lineSpacing)
+            ZStack(alignment: .topLeading) {
+                VStack(spacing: 0) {
+                    ForEach(linesTopToBottom.indices, id: \.self) { _ in
+                        Rectangle()
+                            .fill(.primary)
+                            .frame(height: 1)
+                            .frame(height: lineSpacing)
+                    }
                 }
-            }
-            .overlay(alignment: .leading) {
-                clefSymbol
-            }
-            .overlay(alignment: .topLeading) {
-                noteSymbol
+                .overlay(alignment: .leading) {
+                    clefSymbol
+                }
+                .padding(.top, staffTop)
+                .padding(.bottom, staffBottom)
+
+                notesRow
+                    .padding(.leading, clefWidth)
             }
         }
         .padding(.horizontal)
-        .padding(.top, lineSpacing * 2.5)
-        .padding(.bottom, lineSpacing * 2.5)
-        .clipped()
         .contentShape(Rectangle())
-        .onTapGesture { viewModel.nextNote() }
+        .onTapGesture { viewModel.newSet() }
         .task { await viewModel.observeMIDI() }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabel)
-        .accessibilityHint("Shows a new note")
+        .accessibilityHint("Shows new notes")
         .accessibilityAddTraits(.isButton)
     }
 
     private var accessibilityLabel: String {
-        var label = "\(clef.name). Lines, bottom to top: \(clef.lineNotes.joined(separator: ", ")). Note: \(viewModel.currentNote.name)"
-        if let played = viewModel.playedNote {
-            label += ". Played \(played.note.name), \(played.isCorrect ? "correct" : "incorrect")"
+        var label = "\(clef.name). Lines, bottom to top: \(clef.lineNotes.joined(separator: ", "))."
+        if let current = viewModel.currentNote {
+            label += " Note \(viewModel.currentIndex + 1) of \(viewModel.notes.count): \(current.name)."
+        } else {
+            label += " All notes played."
+        }
+        if let wrong = viewModel.wrongNote {
+            label += " Played \(wrong.name), incorrect."
         }
         return label
     }
 
-    // MARK: - Note
+    // MARK: - Layout
 
+    /// Room above the top line for notes on up to two ledger lines.
+    private var staffTop: CGFloat { lineSpacing * 2.5 }
+    /// Room below the bottom line for two ledger lines and the next-note marker.
+    private var staffBottom: CGFloat { lineSpacing * 3.5 }
+    private var staffHeight: CGFloat { staffTop + lineSpacing * 5 + staffBottom }
+    /// Space kept for the clef before the first note.
+    private var clefWidth: CGFloat { lineSpacing * 3.5 }
+    private var columnWidth: CGFloat { lineSpacing * 3 }
     private var noteHeadWidth: CGFloat { lineSpacing * 1.3 }
 
-    /// Horizontal center of the note head, clear of the clef.
-    private var noteCenterX: CGFloat { lineSpacing * 5 }
-
-    /// Distance from the top of the lines to a staff position's center.
+    /// Distance from the top of the view to a staff position's center.
     /// Each line sits in the middle of a `lineSpacing`-tall cell, and positions are half a spacing apart.
     private func y(forPosition position: Int) -> CGFloat {
-        lineSpacing / 2 + CGFloat(8 - position) * lineSpacing / 2
+        staffTop + lineSpacing / 2 + CGFloat(8 - position) * lineSpacing / 2
     }
 
-    private var noteSymbol: some View {
-        ZStack(alignment: .topLeading) {
-            // A correct key sits exactly on the target, so it shows as the target turning light gray.
-            let isCorrect = viewModel.playedNote?.isCorrect == true
-            noteHead(
-                viewModel.currentNote,
-                color: isCorrect ? Color(uiColor: .systemGray3) : .primary,
-                centerX: noteCenterX
-            )
+    // MARK: - Notes
 
-            if let played = viewModel.playedNote, !played.isCorrect {
-                noteHead(played.note, color: .primary, centerX: noteCenterX)
-                    .transition(.opacity)
+    private var notesRow: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal) {
+                HStack(spacing: 0) {
+                    ForEach(viewModel.notes.indices, id: \.self) { index in
+                        noteColumn(at: index)
+                            .id(index)
+                    }
+                }
+            }
+            .scrollIndicators(.hidden)
+            .frame(height: staffHeight)
+            .onChange(of: viewModel.currentIndex) { _, index in
+                withAnimation { proxy.scrollTo(index, anchor: UnitPoint(x: 0.25, y: 0.5)) }
+            }
+            .onChange(of: viewModel.notes) {
+                proxy.scrollTo(0, anchor: .leading)
             }
         }
-        .animation(.easeOut, value: viewModel.playedNote)
+        .animation(.easeOut, value: viewModel.wrongNote)
+        .animation(.easeOut, value: viewModel.currentIndex)
+    }
+
+    private func noteColumn(at index: Int) -> some View {
+        let isDone = index < viewModel.currentIndex
+        let isCurrent = index == viewModel.currentIndex
+        return ZStack(alignment: .topLeading) {
+            noteHead(
+                viewModel.notes[index],
+                color: isDone ? Color(uiColor: .systemGray3) : .primary,
+                centerX: columnWidth / 2
+            )
+
+            if isCurrent, let wrong = viewModel.wrongNote {
+                noteHead(wrong, color: .primary, centerX: columnWidth / 2)
+                    .transition(.opacity)
+            }
+
+            if isCurrent {
+                Image(systemName: "arrowtriangle.up.fill")
+                    .font(.system(size: lineSpacing * 0.6))
+                    .foregroundStyle(.tint)
+                    .frame(width: columnWidth)
+                    .offset(y: staffHeight - lineSpacing)
+            }
+        }
+        .frame(width: columnWidth, height: staffHeight, alignment: .topLeading)
     }
 
     /// A note head with any ledger lines it needs, centered at `centerX`.
@@ -167,10 +213,15 @@ private func previewViewModel(
     .task {
         let model = previewViewModel(clef: .treble, inputService: inputService)
         viewModel = model
-        // A wrong key (a second black note), then the target (turns light gray), which brings a new target.
+        func play(_ note: StaffNote) {
+            inputService.send(.noteOn(channel: 0, note: UInt8(note.midiNote), velocity: 96))
+        }
+        // The first note (turns gray), a wrong key (black note for 2 s), then the second note.
         try? await Task.sleep(for: .seconds(1))
-        inputService.send(.noteOn(channel: 0, note: UInt8(model.currentNote.midiNote == 60 ? 62 : 60), velocity: 96))
+        play(model.notes[0])
+        try? await Task.sleep(for: .seconds(1))
+        play(StaffNote(clef: .treble, position: model.notes[1].position == 0 ? 2 : 0))
         try? await Task.sleep(for: .seconds(3))
-        inputService.send(.noteOn(channel: 0, note: UInt8(model.currentNote.midiNote), velocity: 96))
+        play(model.notes[1])
     }
 }
