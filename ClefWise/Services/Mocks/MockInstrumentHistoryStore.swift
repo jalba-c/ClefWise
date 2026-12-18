@@ -3,6 +3,9 @@
 //  ClefWise
 //
 
+// Mocks for previews and tests only: left out of Release builds.
+#if DEBUG
+
 /// In-memory instrument history for previews and tests.
 final class MockInstrumentHistoryStore: InstrumentHistoryStoring {
     private(set) var hasConnectedInstrument: Bool
@@ -18,3 +21,5 @@ final class MockInstrumentHistoryStore: InstrumentHistoryStoring {
         recordCount += 1
     }
 }
+
+#endif

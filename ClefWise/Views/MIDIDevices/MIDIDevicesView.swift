@@ -100,6 +100,7 @@ struct MIDIDevicesView: View {
     }
 }
 
+#if DEBUG
 /// Starts the view model's stream observation, as the app root does.
 private struct InstrumentPreview: View {
     let viewModel: MIDIDevicesViewModel
@@ -130,3 +131,4 @@ private struct InstrumentPreview: View {
         inputService: MockMIDIInputService()
     ))
 }
+#endif

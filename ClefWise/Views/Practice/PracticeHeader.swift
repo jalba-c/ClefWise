@@ -45,6 +45,7 @@ struct PracticeHeader: View {
     }
 }
 
+#if DEBUG
 #Preview {
     PracticeHeader(viewModel: StaffViewModel(
         settingsStore: MockPracticeSettingsStore(),
@@ -53,3 +54,4 @@ struct PracticeHeader: View {
     ))
     .padding()
 }
+#endif

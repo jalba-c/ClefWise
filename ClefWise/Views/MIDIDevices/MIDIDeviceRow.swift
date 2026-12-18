@@ -60,6 +60,8 @@ struct MIDIDeviceRow: View {
     }
 }
 
+#if DEBUG
 #Preview {
     List(MockBluetoothMIDIService.sampleDevices) { MIDIDeviceRow(device: $0) }
 }
+#endif

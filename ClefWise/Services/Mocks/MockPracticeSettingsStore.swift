@@ -3,6 +3,9 @@
 //  ClefWise
 //
 
+// Mocks for previews and tests only: left out of Release builds.
+#if DEBUG
+
 /// In-memory practice settings store for previews and tests.
 final class MockPracticeSettingsStore: PracticeSettingsStoring {
     private(set) var settings: PracticeSettings
@@ -20,3 +23,5 @@ final class MockPracticeSettingsStore: PracticeSettingsStoring {
         savedSettings.append(settings)
     }
 }
+
+#endif

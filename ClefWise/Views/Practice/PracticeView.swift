@@ -77,6 +77,7 @@ private struct PracticeHint: View {
     }
 }
 
+#if DEBUG
 #Preview("Connected") {
     NavigationStack {
         PracticeView(
@@ -106,3 +107,4 @@ private struct PracticeHint: View {
         )
     }
 }
+#endif

@@ -69,6 +69,7 @@ struct ContentView: View {
     }
 }
 
+#if DEBUG
 #Preview {
     let bluetoothService = MockBluetoothMIDIService()
     let inputService = MockMIDIInputService()
@@ -82,3 +83,4 @@ struct ContentView: View {
         instrumentOnboarding: InstrumentOnboarding(store: MockInstrumentHistoryStore())
     )
 }
+#endif

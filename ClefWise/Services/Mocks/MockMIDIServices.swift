@@ -3,6 +3,9 @@
 //  ClefWise
 //
 
+// Mocks for previews and tests only: left out of Release builds.
+#if DEBUG
+
 import Foundation
 
 /// In-memory Bluetooth MIDI service for previews and tests.
@@ -64,3 +67,5 @@ final class MockMIDIInputService: MIDIInputServiceProtocol {
 
     func send(_ message: MIDIMessage) { broadcaster.send(message) }
 }
+
+#endif

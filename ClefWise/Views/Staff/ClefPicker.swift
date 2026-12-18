@@ -22,6 +22,7 @@ struct ClefPicker: View {
     }
 }
 
+#if DEBUG
 #Preview {
     ClefPicker(viewModel: StaffViewModel(
         settingsStore: MockPracticeSettingsStore(),
@@ -29,3 +30,4 @@ struct ClefPicker: View {
         inputService: MockMIDIInputService()
     ))
 }
+#endif

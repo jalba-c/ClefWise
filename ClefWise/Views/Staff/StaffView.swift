@@ -228,6 +228,7 @@ struct StaffView: View {
     }
 }
 
+#if DEBUG
 private func previewViewModel(
     clef: Clef,
     inputService: MIDIInputServiceProtocol = MockMIDIInputService()
@@ -273,3 +274,4 @@ private func previewViewModel(
         play(model.notes[1])
     }
 }
+#endif

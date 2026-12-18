@@ -125,6 +125,7 @@ private struct LetterToggle: View {
     }
 }
 
+#if DEBUG
 #Preview {
     PracticeSettingsView(viewModel: StaffViewModel(
         settingsStore: MockPracticeSettingsStore(),
@@ -132,3 +133,4 @@ private struct LetterToggle: View {
         inputService: MockMIDIInputService()
     ))
 }
+#endif
