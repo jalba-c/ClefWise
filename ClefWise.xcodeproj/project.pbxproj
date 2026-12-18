@@ -6,8 +6,19 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXContainerItemProxy section */
+		4BE264A730D4E8760026FDE6 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4B8119C730D0EF8B00359A87 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4B8119CE30D0EF8B00359A87;
+			remoteInfo = ClefWise;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
 		4B8119CF30D0EF8B00359A87 /* ClefWise.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ClefWise.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		4BE264A330D4E8760026FDE6 /* ClefWiseTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ClefWiseTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -16,10 +27,22 @@
 			path = ClefWise;
 			sourceTree = "<group>";
 		};
+		4BE264A430D4E8760026FDE6 /* ClefWiseTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = ClefWiseTests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		4B8119CC30D0EF8B00359A87 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4BE264A030D4E8760026FDE6 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -33,6 +56,7 @@
 			isa = PBXGroup;
 			children = (
 				4B8119D130D0EF8B00359A87 /* ClefWise */,
+				4BE264A430D4E8760026FDE6 /* ClefWiseTests */,
 				4B8119D030D0EF8B00359A87 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -41,6 +65,7 @@
 			isa = PBXGroup;
 			children = (
 				4B8119CF30D0EF8B00359A87 /* ClefWise.app */,
+				4BE264A330D4E8760026FDE6 /* ClefWiseTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -70,6 +95,29 @@
 			productReference = 4B8119CF30D0EF8B00359A87 /* ClefWise.app */;
 			productType = "com.apple.product-type.application";
 		};
+		4BE264A230D4E8760026FDE6 /* ClefWiseTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4BE264AB30D4E8760026FDE6 /* Build configuration list for PBXNativeTarget "ClefWiseTests" */;
+			buildPhases = (
+				4BE2649F30D4E8760026FDE6 /* Sources */,
+				4BE264A030D4E8760026FDE6 /* Frameworks */,
+				4BE264A130D4E8760026FDE6 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				4BE264A830D4E8760026FDE6 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				4BE264A430D4E8760026FDE6 /* ClefWiseTests */,
+			);
+			name = ClefWiseTests;
+			packageProductDependencies = (
+			);
+			productName = ClefWiseTests;
+			productReference = 4BE264A330D4E8760026FDE6 /* ClefWiseTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -82,6 +130,10 @@
 				TargetAttributes = {
 					4B8119CE30D0EF8B00359A87 = {
 						CreatedOnToolsVersion = 26.2;
+					};
+					4BE264A230D4E8760026FDE6 = {
+						CreatedOnToolsVersion = 26.2;
+						TestTargetID = 4B8119CE30D0EF8B00359A87;
 					};
 				};
 			};
@@ -100,12 +152,20 @@
 			projectRoot = "";
 			targets = (
 				4B8119CE30D0EF8B00359A87 /* ClefWise */,
+				4BE264A230D4E8760026FDE6 /* ClefWiseTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		4B8119CD30D0EF8B00359A87 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4BE264A130D4E8760026FDE6 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -122,7 +182,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		4BE2649F30D4E8760026FDE6 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		4BE264A830D4E8760026FDE6 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4B8119CE30D0EF8B00359A87 /* ClefWise */;
+			targetProxy = 4BE264A730D4E8760026FDE6 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		4B8119D830D0EF8D00359A87 /* Debug */ = {
@@ -310,6 +385,48 @@
 			};
 			name = Release;
 		};
+		4BE264A930D4E8760026FDE6 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 26Z629P665;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.jalba.ClefWiseTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ClefWise.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/ClefWise";
+			};
+			name = Debug;
+		};
+		4BE264AA30D4E8760026FDE6 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 26Z629P665;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.jalba.ClefWiseTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ClefWise.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/ClefWise";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -327,6 +444,15 @@
 			buildConfigurations = (
 				4B8119DB30D0EF8D00359A87 /* Debug */,
 				4B8119DC30D0EF8D00359A87 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4BE264AB30D4E8760026FDE6 /* Build configuration list for PBXNativeTarget "ClefWiseTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4BE264A930D4E8760026FDE6 /* Debug */,
+				4BE264AA30D4E8760026FDE6 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
