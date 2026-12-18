@@ -13,23 +13,29 @@ import SwiftUI
 final class StaffViewModel {
     static let noteCount = 20
 
-    let clef: Clef
+    /// The clef, letters, range and notation the exercise uses; saved on every accepted change.
+    private(set) var settings: PracticeSettings
     private(set) var notes: [StaffNote] = []
     /// Index of the next note to play; notes before it are done.
     private(set) var currentIndex = 0
     /// A wrong key, shown in the current note's column for `feedbackDuration`.
     private(set) var wrongNote: StaffNote?
 
-    /// Letters the set may use, in every octave on the staff; chosen in the note picker.
-    private(set) var selectedLetters: Set<String> = Set(StaffNote.letters)
+    /// The clef the notes are drawn on.
+    var clef: Clef { settings.clef }
+    /// Letters the set may use, in every octave on the staff; chosen in settings.
+    var selectedLetters: Set<String> { settings.letters }
     /// Whether the set may use notes on two ledger lines above and below the staff.
-    private(set) var usesExtendedRange = false
-    /// How note names are written on the staff labels and in the note picker.
-    private(set) var notation: NoteNotation = .letters
+    var usesExtendedRange: Bool { settings.usesExtendedRange }
+    /// How note names are written on the staff labels and in settings.
+    var notation: NoteNotation { settings.notation }
+    /// Notes played correctly in the current set.
+    var correctCount: Int { currentIndex }
 
     var isComplete: Bool { currentIndex >= notes.count }
     var currentNote: StaffNote? { isComplete ? nil : notes[currentIndex] }
 
+    @ObservationIgnored private let settingsStore: PracticeSettingsStoring
     @ObservationIgnored private let bluetoothService: BluetoothMIDIServiceProtocol
     @ObservationIgnored private let inputService: MIDIInputServiceProtocol
     @ObservationIgnored private let feedbackDuration: Duration
@@ -37,13 +43,14 @@ final class StaffViewModel {
     @ObservationIgnored private var feedbackTask: Task<Void, Never>?
 
     init(
-        clef: Clef,
+        settingsStore: PracticeSettingsStoring,
         bluetoothService: BluetoothMIDIServiceProtocol,
         inputService: MIDIInputServiceProtocol,
         feedbackDuration: Duration = .seconds(2),
         newSetDelay: Duration = .seconds(1)
     ) {
-        self.clef = clef
+        self.settingsStore = settingsStore
+        settings = settingsStore.load()
         self.bluetoothService = bluetoothService
         self.inputService = inputService
         self.feedbackDuration = feedbackDuration
@@ -68,15 +75,25 @@ final class StaffViewModel {
         notes = set
     }
 
-    /// Applies the note picker's choices. A new set starts only if the letters or range changed.
-    /// An empty letter selection is ignored.
-    func apply(letters: Set<String>, usesExtendedRange: Bool, notation: NoteNotation) {
-        guard !letters.isEmpty else { return }
-        self.notation = notation
-        guard letters != selectedLetters || usesExtendedRange != self.usesExtendedRange else { return }
-        selectedLetters = letters
-        self.usesExtendedRange = usesExtendedRange
-        newSet()
+    /// Applies new practice settings and saves them. An empty letter set is ignored.
+    /// A new set starts only if the clef, letters or range changed; a notation-only change keeps progress.
+    func apply(_ newSettings: PracticeSettings) {
+        guard !newSettings.letters.isEmpty, newSettings != settings else { return }
+        let startsNewSet = newSettings.clef != settings.clef
+            || newSettings.letters != settings.letters
+            || newSettings.usesExtendedRange != settings.usesExtendedRange
+        settings = newSettings
+        settingsStore.save(newSettings)
+        if startsNewSet {
+            newSet()
+        }
+    }
+
+    /// Switches the clef and starts a new set, keeping the other settings.
+    func setClef(_ clef: Clef) {
+        var newSettings = settings
+        newSettings.clef = clef
+        apply(newSettings)
     }
 
     /// Listens for keys from Bluetooth and wired MIDI sources until the calling task is cancelled.

@@ -21,7 +21,7 @@ struct ClefWiseApp: App {
             inputService: inputService
         ))
         _staffViewModel = State(initialValue: StaffViewModel(
-            clef: .treble,
+            settingsStore: UserDefaultsPracticeSettingsStore(),
             bluetoothService: bluetoothService,
             inputService: inputService
         ))

@@ -11,21 +11,18 @@ struct NotePickerView: View {
     let viewModel: StaffViewModel
 
     @Environment(\.dismiss) private var dismiss
-    @State private var draftLetters: Set<String>
-    @State private var draftUsesExtendedRange: Bool
-    @State private var draftNotation: NoteNotation
+    @State private var draft: PracticeSettings
 
     init(viewModel: StaffViewModel) {
         self.viewModel = viewModel
-        _draftLetters = State(initialValue: viewModel.selectedLetters)
-        _draftUsesExtendedRange = State(initialValue: viewModel.usesExtendedRange)
-        _draftNotation = State(initialValue: viewModel.notation)
+        _draft = State(initialValue: viewModel.settings)
     }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
+                    clefSection
                     notationSection
                     rangeSection
                     lettersSection
@@ -40,14 +37,10 @@ struct NotePickerView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") {
-                        viewModel.apply(
-                            letters: draftLetters,
-                            usesExtendedRange: draftUsesExtendedRange,
-                            notation: draftNotation
-                        )
+                        viewModel.apply(draft)
                         dismiss()
                     }
-                    .disabled(draftLetters.isEmpty)
+                    .disabled(draft.letters.isEmpty)
                 }
             }
         }
@@ -56,13 +49,27 @@ struct NotePickerView: View {
 
     // MARK: - Sections
 
+    private var clefSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Clef").font(.headline)
+            HStack(spacing: 8) {
+                ForEach(Clef.allCases, id: \.self) { clef in
+                    chip(clef.title, isSelected: draft.clef == clef) {
+                        draft.clef = clef
+                    }
+                    .accessibilityLabel(clef.name)
+                }
+            }
+        }
+    }
+
     private var notationSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Notation").font(.headline)
             HStack(spacing: 8) {
                 ForEach(NoteNotation.allCases, id: \.self) { notation in
-                    chip(notation.title, isSelected: draftNotation == notation) {
-                        draftNotation = notation
+                    chip(notation.title, isSelected: draft.notation == notation) {
+                        draft.notation = notation
                     }
                 }
             }
@@ -71,7 +78,7 @@ struct NotePickerView: View {
 
     private var rangeSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Toggle("Two ledger lines", isOn: $draftUsesExtendedRange)
+            Toggle("Two ledger lines", isOn: $draft.usesExtendedRange)
                 .font(.headline)
             Text("Off: \(rangeDescription(extended: false)). On: \(rangeDescription(extended: true)).")
                 .font(.footnote)
@@ -84,19 +91,19 @@ struct NotePickerView: View {
             HStack {
                 Text("Notes").font(.headline)
                 Spacer()
-                Button("Select All") { draftLetters = Set(StaffNote.letters) }
-                Button("Clear") { draftLetters = [] }
+                Button("Select All") { draft.letters = Set(StaffNote.letters) }
+                Button("Clear") { draft.letters = [] }
                     .padding(.leading, 8)
             }
 
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 56), spacing: 8)], spacing: 8) {
                 ForEach(StaffNote.letters, id: \.self) { letter in
-                    let isSelected = draftLetters.contains(letter)
-                    chip(draftNotation.name(forLetter: letter), isSelected: isSelected) {
+                    let isSelected = draft.letters.contains(letter)
+                    chip(draft.notation.name(forLetter: letter), isSelected: isSelected) {
                         if isSelected {
-                            draftLetters.remove(letter)
+                            draft.letters.remove(letter)
                         } else {
-                            draftLetters.insert(letter)
+                            draft.letters.insert(letter)
                         }
                     }
                 }
@@ -110,11 +117,11 @@ struct NotePickerView: View {
 
     // MARK: - Helpers
 
-    /// Lowest to highest note of a range, in the draft notation, such as "C4 to B5".
+    /// Lowest to highest note of a range for the draft clef, in the draft notation, such as "C4 to B5".
     private func rangeDescription(extended: Bool) -> String {
-        let notes = StaffNote.all(clef: viewModel.clef, extendedRange: extended)
+        let notes = StaffNote.all(clef: draft.clef, extendedRange: extended)
         guard let low = notes.first, let high = notes.last else { return "" }
-        return "\(low.name(in: draftNotation)) to \(high.name(in: draftNotation))"
+        return "\(low.name(in: draft.notation)) to \(high.name(in: draft.notation))"
     }
 
     @ViewBuilder
@@ -138,7 +145,7 @@ struct NotePickerView: View {
 
 #Preview {
     NotePickerView(viewModel: StaffViewModel(
-        clef: .treble,
+        settingsStore: MockPracticeSettingsStore(),
         bluetoothService: MockBluetoothMIDIService(),
         inputService: MockMIDIInputService()
     ))

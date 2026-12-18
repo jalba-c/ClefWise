@@ -26,6 +26,9 @@ struct ContentView: View {
                             showsNotePicker = true
                         }
                     }
+                    ToolbarItem(placement: .principal) {
+                        ClefPicker(viewModel: staffViewModel)
+                    }
                 }
                 .sheet(isPresented: $showsNotePicker) {
                     NotePickerView(viewModel: staffViewModel)
@@ -39,6 +42,10 @@ struct ContentView: View {
     let inputService = MockMIDIInputService()
     ContentView(
         midiDevicesViewModel: MIDIDevicesViewModel(bluetoothService: bluetoothService, inputService: inputService),
-        staffViewModel: StaffViewModel(clef: .treble, bluetoothService: bluetoothService, inputService: inputService)
+        staffViewModel: StaffViewModel(
+            settingsStore: MockPracticeSettingsStore(),
+            bluetoothService: bluetoothService,
+            inputService: inputService
+        )
     )
 }

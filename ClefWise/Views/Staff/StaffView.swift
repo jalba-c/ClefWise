@@ -193,7 +193,13 @@ private func previewViewModel(
     clef: Clef,
     inputService: MIDIInputServiceProtocol = MockMIDIInputService()
 ) -> StaffViewModel {
-    StaffViewModel(clef: clef, bluetoothService: MockBluetoothMIDIService(), inputService: inputService)
+    var settings = PracticeSettings.standard
+    settings.clef = clef
+    return StaffViewModel(
+        settingsStore: MockPracticeSettingsStore(settings: settings),
+        bluetoothService: MockBluetoothMIDIService(),
+        inputService: inputService
+    )
 }
 
 #Preview("Treble") {

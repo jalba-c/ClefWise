@@ -4,7 +4,7 @@
 //
 
 /// The clef that sets which notes a staff's lines represent.
-enum Clef {
+enum Clef: CaseIterable, Codable {
     /// Treble clef, also called the G clef: its curl wraps the G line.
     case treble
     /// Bass clef, also called the F clef: its dots surround the F line.
@@ -37,6 +37,15 @@ enum Clef {
         }
     }
 
+    /// Short label for choosing the clef, such as in a segmented picker.
+    var title: String {
+        switch self {
+        case .treble: "Treble"
+        case .bass: "Bass"
+        }
+    }
+
+    /// Full name, used for accessibility.
     var name: String {
         switch self {
         case .treble: "Treble clef (G clef)"
