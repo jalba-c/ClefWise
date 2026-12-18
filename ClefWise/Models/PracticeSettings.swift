@@ -21,4 +21,13 @@ struct PracticeSettings: Codable, Equatable, Sendable {
         usesExtendedRange: false,
         notation: .letters
     )
+
+    /// A one-line summary such as "All notes · Standard range · C D E" or "C E G · Two ledger lines · Do Re Mi".
+    var summary: String {
+        let notes = letters.isSuperset(of: StaffNote.letters)
+            ? "All notes"
+            : StaffNote.letters.filter(letters.contains).map(notation.name(forLetter:)).joined(separator: " ")
+        let range = usesExtendedRange ? "Two ledger lines" : "Standard range"
+        return [notes, range, notation.title].joined(separator: " · ")
+    }
 }

@@ -7,32 +7,66 @@
 
 import SwiftUI
 
+/// The app's one screen: practice, with Practice settings and Instrument as sheets.
 struct ContentView: View {
     let midiDevicesViewModel: MIDIDevicesViewModel
     let staffViewModel: StaffViewModel
 
-    @State private var showsNotePicker = false
+    /// The sheet on screen, if any.
+    enum ActiveSheet: Identifiable {
+        case settings
+        case instrument
+
+        var id: Self { self }
+    }
+
+    @State private var activeSheet: ActiveSheet?
+    /// Set once any instrument connects; until then the Instrument sheet opens on launch.
+    @AppStorage("hasConnectedInstrument") private var hasConnectedInstrument = false
+
+    private var connectedDeviceName: String? { midiDevicesViewModel.connectedDevice?.name }
 
     var body: some View {
         NavigationStack {
-            MIDIDevicesView(viewModel: midiDevicesViewModel)
-                .safeAreaInset(edge: .bottom) {
-                    StaffView(viewModel: staffViewModel)
-                        .background(.bar)
-                }
-                .toolbar {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button("Notes", systemImage: "music.note.list") {
-                            showsNotePicker = true
-                        }
-                    }
-                    ToolbarItem(placement: .principal) {
-                        ClefPicker(viewModel: staffViewModel)
+            PracticeView(
+                viewModel: staffViewModel,
+                isInstrumentConnected: connectedDeviceName != nil,
+                openSettings: { activeSheet = .settings },
+                openInstrument: { activeSheet = .instrument }
+            )
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Settings", systemImage: "slider.horizontal.3") {
+                        activeSheet = .settings
                     }
                 }
-                .sheet(isPresented: $showsNotePicker) {
-                    NotePickerView(viewModel: staffViewModel)
+                ToolbarItem(placement: .principal) {
+                    ClefPicker(viewModel: staffViewModel)
                 }
+                ToolbarItem(placement: .topBarTrailing) {
+                    InstrumentStatusButton(deviceName: connectedDeviceName) {
+                        activeSheet = .instrument
+                    }
+                }
+            }
+        }
+        .sheet(item: $activeSheet) { sheet in
+            switch sheet {
+            case .settings: PracticeSettingsView(viewModel: staffViewModel)
+            case .instrument: MIDIDevicesView(viewModel: midiDevicesViewModel)
+            }
+        }
+        .task { await midiDevicesViewModel.observe() }
+        .onAppear {
+            if !hasConnectedInstrument && activeSheet == nil {
+                activeSheet = .instrument
+            }
+        }
+        .onChange(of: connectedDeviceName != nil) { _, isConnected in
+            if isConnected {
+                hasConnectedInstrument = true
+            }
         }
     }
 }

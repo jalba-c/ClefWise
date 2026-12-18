@@ -4,7 +4,7 @@
 //
 
 /// How note names are written: letters (C D E…) or solfège (Do Re Mi…).
-enum NoteNotation: CaseIterable, Codable {
+enum NoteNotation: String, CaseIterable, Codable {
     case letters
     case solfege
 

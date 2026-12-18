@@ -16,7 +16,6 @@ final class MIDIDevicesViewModel {
 
     @ObservationIgnored private let bluetoothService: BluetoothMIDIServiceProtocol
     @ObservationIgnored private let inputService: MIDIInputServiceProtocol
-    @ObservationIgnored private var observationTasks: [Task<Void, Never>] = []
 
     init(bluetoothService: BluetoothMIDIServiceProtocol, inputService: MIDIInputServiceProtocol) {
         self.bluetoothService = bluetoothService
@@ -33,6 +32,22 @@ final class MIDIDevicesViewModel {
             }
             return (lhs.rssi ?? .min) > (rhs.rssi ?? .min)
         }
+    }
+
+    /// Devices connected or connecting, for the Connected section.
+    var connectedDevices: [BluetoothMIDIDevice] {
+        sortedDevices.filter(\.state.isConnectedOrConnecting)
+    }
+
+    /// Devices found but not connected, strongest signal first, for the Nearby section.
+    var nearbyDevices: [BluetoothMIDIDevice] {
+        sortedDevices.filter { !$0.state.isConnectedOrConnecting }
+    }
+
+    /// The connected instrument shown in the toolbar status button.
+    /// Only Bluetooth devices are known here: `MIDIInputService` doesn't report wired sources.
+    var connectedDevice: BluetoothMIDIDevice? {
+        sortedDevices.first { $0.state == .connected }
     }
 
     var canScan: Bool { availability == .ready }
@@ -69,50 +84,51 @@ final class MIDIDevicesViewModel {
     var emptyStateMessage: String {
         showsScanningIndicator
             ? "Make sure your instrument is on and in Bluetooth pairing mode."
-            : "Tap Scan to look for Bluetooth MIDI devices."
+            : "Bluetooth instruments appear here when Bluetooth is available."
     }
 
     // MARK: - Intents
 
-    func onAppear() {
-        guard observationTasks.isEmpty else { return }
-        observationTasks = [
-            Task { [weak self, bluetoothService] in
-                for await availability in bluetoothService.availability {
+    /// Follows Bluetooth availability, the device list and incoming messages
+    /// until the calling task is cancelled. Runs for the app's lifetime, so the
+    /// connection status stays current while the Instrument sheet is closed.
+    func observe() async {
+        let availabilityStream = bluetoothService.availability
+        let devicesStream = bluetoothService.devices
+        let messageStreams = [bluetoothService.messages, inputService.messages]
+        await withTaskGroup(of: Void.self) { group in
+            group.addTask { @MainActor [weak self] in
+                for await availability in availabilityStream {
                     self?.availability = availability
                 }
-            },
-            Task { [weak self, bluetoothService] in
-                for await devices in bluetoothService.devices {
+            }
+            group.addTask { @MainActor [weak self] in
+                for await devices in devicesStream {
                     self?.devices = devices
                 }
-            },
-            Task { [weak self, bluetoothService] in
-                for await message in bluetoothService.messages {
-                    self?.lastMessage = message
+            }
+            for stream in messageStreams {
+                group.addTask { @MainActor [weak self] in
+                    for await message in stream {
+                        self?.lastMessage = message
+                    }
                 }
-            },
-            Task { [weak self, inputService] in
-                for await message in inputService.messages {
-                    self?.lastMessage = message
-                }
-            },
-        ]
+            }
+        }
+    }
+
+    /// Starts scanning while the Instrument sheet is shown.
+    func onAppear() {
         startScanning()
     }
 
+    /// Stops scanning when the Instrument sheet closes.
     func onDisappear() {
         stopScanning()
-        observationTasks.forEach { $0.cancel() }
-        observationTasks = []
     }
 
     func enableBluetooth() {
         bluetoothService.requestBluetoothPowerOn()
-    }
-
-    func toggleScanning() {
-        isScanning ? stopScanning() : startScanning()
     }
 
     func didTap(_ device: BluetoothMIDIDevice) {

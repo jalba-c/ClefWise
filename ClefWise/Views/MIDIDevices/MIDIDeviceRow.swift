@@ -9,13 +9,13 @@ struct MIDIDeviceRow: View {
     let device: BluetoothMIDIDevice
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack {
             Image(systemName: "pianokeys")
                 .font(.title3)
-                .foregroundStyle(device.state == .connected ? Color.accentColor : .secondary)
-                .frame(width: 32)
+                .foregroundStyle(device.state == .connected ? Color.accentColor : Theme.statusNeutral)
+                .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading) {
                 Text(device.name)
                     .font(.body)
                 Text(statusText)
@@ -30,7 +30,7 @@ struct MIDIDeviceRow: View {
                 ProgressView()
             } else if let rssi = device.rssi {
                 Image(systemName: "wifi", variableValue: signalStrength(rssi))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.statusNeutral)
                     .accessibilityLabel("Signal \(rssi) dBm")
             }
         }
@@ -48,9 +48,9 @@ struct MIDIDeviceRow: View {
 
     private var statusColor: Color {
         switch device.state {
-        case .connected: .green
-        case .failed: .red
-        case .connecting, .disconnected: .secondary
+        case .connected: Theme.statusConnected
+        case .failed: Theme.statusFailed
+        case .connecting, .disconnected: Theme.statusNeutral
         }
     }
 

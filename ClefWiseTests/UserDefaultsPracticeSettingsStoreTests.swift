@@ -34,6 +34,16 @@ final class UserDefaultsPracticeSettingsStoreTests {
         #expect(UserDefaultsPracticeSettingsStore(defaults: defaults).load() == settings)
     }
 
+    @Test func storesReadableJSON() throws {
+        let settings = PracticeSettings(clef: .bass, letters: ["C"], usesExtendedRange: false, notation: .solfege)
+        UserDefaultsPracticeSettingsStore(defaults: defaults).save(settings)
+
+        let data = try #require(defaults.data(forKey: UserDefaultsPracticeSettingsStore.defaultKey))
+        let json = try #require(String(data: data, encoding: .utf8))
+        #expect(json.contains(#""clef":"bass""#))
+        #expect(json.contains(#""notation":"solfege""#))
+    }
+
     @Test func corruptDataLoadsStandard() {
         defaults.set(Data("not json".utf8), forKey: UserDefaultsPracticeSettingsStore.defaultKey)
         let store = UserDefaultsPracticeSettingsStore(defaults: defaults)

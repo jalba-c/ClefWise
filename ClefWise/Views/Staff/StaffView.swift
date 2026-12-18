@@ -6,23 +6,35 @@
 import SwiftUI
 
 /// A five-line musical staff with its clef and a scrolling row of notes to play in order,
-/// with each line labeled by its note letter. Tapping the staff shows a new set of notes.
+/// with each line labeled by its note letter. The line spacing follows the available width.
 struct StaffView: View {
     let viewModel: StaffViewModel
-    var lineSpacing: CGFloat = 14
+    /// The largest line spacing allowed, such as to keep the staff within a short landscape screen.
+    var maxLineSpacing: CGFloat = 36
+
+    @State private var lineSpacing: CGFloat = StaffView.minimumLineSpacing
+    @State private var scrollPosition = ScrollPosition(idType: Int.self)
+
+    static let minimumLineSpacing: CGFloat = 14
+
+    /// Line spacing for a staff `width` wide: about width / 18, clamped to 14…`limit` (at most 36).
+    static func lineSpacing(forWidth width: CGFloat, limit: CGFloat) -> CGFloat {
+        let upper = max(minimumLineSpacing, min(limit, 36))
+        return min(max(width / 18, minimumLineSpacing), upper)
+    }
 
     private var clef: Clef { viewModel.clef }
 
     private var linesTopToBottom: [String] { clef.lineNotes.reversed() }
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack {
             VStack(spacing: 0) {
                 ForEach(linesTopToBottom.enumerated(), id: \.offset) { _, letter in
                     Text(viewModel.notation.name(forLetter: letter))
-                        .font(.caption.weight(.semibold).monospaced())
-                        .foregroundStyle(.secondary)
-                        .frame(minWidth: 14)
+                        .font(.system(size: lineSpacing * 0.6, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(Theme.lineLabel)
+                        .frame(minWidth: lineSpacing)
                         .frame(height: lineSpacing)
                 }
             }
@@ -33,7 +45,7 @@ struct StaffView: View {
                 VStack(spacing: 0) {
                     ForEach(linesTopToBottom.indices, id: \.self) { _ in
                         Rectangle()
-                            .fill(.primary)
+                            .fill(Theme.staffInk)
                             .frame(height: 1)
                             .frame(height: lineSpacing)
                     }
@@ -48,14 +60,15 @@ struct StaffView: View {
                     .padding(.leading, clefWidth)
             }
         }
-        .padding(.horizontal)
-        .contentShape(Rectangle())
-        .onTapGesture { viewModel.newSet() }
+        .frame(maxWidth: .infinity)
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            Self.lineSpacing(forWidth: proxy.size.width, limit: maxLineSpacing)
+        } action: { spacing in
+            lineSpacing = spacing
+        }
         .task { await viewModel.observeMIDI() }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabel)
-        .accessibilityHint("Shows new notes")
-        .accessibilityAddTraits(.isButton)
     }
 
     private var accessibilityLabel: String {
@@ -94,23 +107,22 @@ struct StaffView: View {
     // MARK: - Notes
 
     private var notesRow: some View {
-        ScrollViewReader { proxy in
-            ScrollView(.horizontal) {
-                HStack(spacing: 0) {
-                    ForEach(viewModel.notes.indices, id: \.self) { index in
-                        noteColumn(at: index)
-                            .id(index)
-                    }
+        ScrollView(.horizontal) {
+            HStack(spacing: 0) {
+                ForEach(viewModel.notes.indices, id: \.self) { index in
+                    noteColumn(at: index)
                 }
             }
-            .scrollIndicators(.hidden)
-            .frame(height: staffHeight)
-            .onChange(of: viewModel.currentIndex) { _, index in
-                withAnimation { proxy.scrollTo(index, anchor: UnitPoint(x: 0.25, y: 0.5)) }
-            }
-            .onChange(of: viewModel.notes) {
-                proxy.scrollTo(0, anchor: .leading)
-            }
+            .scrollTargetLayout()
+        }
+        .scrollPosition($scrollPosition)
+        .scrollIndicators(.hidden)
+        .frame(height: staffHeight)
+        .onChange(of: viewModel.currentIndex) { _, index in
+            withAnimation { scrollPosition.scrollTo(id: index, anchor: UnitPoint(x: 0.25, y: 0.5)) }
+        }
+        .onChange(of: viewModel.notes) {
+            scrollPosition.scrollTo(edge: .leading)
         }
         .animation(.easeOut, value: viewModel.wrongNote)
         .animation(.easeOut, value: viewModel.currentIndex)
@@ -119,44 +131,71 @@ struct StaffView: View {
     private func noteColumn(at index: Int) -> some View {
         let isDone = index < viewModel.currentIndex
         let isCurrent = index == viewModel.currentIndex
+        let centerX = columnWidth / 2
         return ZStack(alignment: .topLeading) {
-            noteHead(
+            if isCurrent {
+                RoundedRectangle(cornerRadius: lineSpacing / 2)
+                    .fill(Theme.currentColumnTint)
+                    .frame(width: columnWidth * 0.8, height: staffHeight - lineSpacing)
+                    .offset(x: columnWidth * 0.1, y: lineSpacing / 2)
+            }
+
+            ledgerLines(for: viewModel.notes[index], centerX: centerX)
+            filledHead(
                 viewModel.notes[index],
-                color: isDone ? Color(uiColor: .systemGray3) : .primary,
-                centerX: columnWidth / 2
+                style: isDone ? Theme.doneNote : Theme.upcomingNote,
+                centerX: centerX
             )
 
             if isCurrent, let wrong = viewModel.wrongNote {
-                noteHead(wrong, color: .primary, centerX: columnWidth / 2)
+                wrongHead(wrong, centerX: centerX)
                     .transition(.opacity)
             }
 
             if isCurrent {
                 Image(systemName: "arrowtriangle.up.fill")
                     .font(.system(size: lineSpacing * 0.6))
-                    .foregroundStyle(.tint)
+                    .foregroundStyle(Theme.currentMarker)
                     .frame(width: columnWidth)
-                    .offset(y: staffHeight - lineSpacing)
+                    .offset(y: staffHeight - lineSpacing * 1.4)
             }
         }
         .frame(width: columnWidth, height: staffHeight, alignment: .topLeading)
     }
 
-    /// A note head with any ledger lines it needs, centered at `centerX`.
-    private func noteHead(_ note: StaffNote, color: Color, centerX: CGFloat) -> some View {
-        ZStack(alignment: .topLeading) {
-            ForEach(note.ledgerLinePositions, id: \.self) { position in
-                Rectangle()
-                    .fill(.primary)
-                    .frame(width: noteHeadWidth * 2, height: 1)
-                    .offset(x: centerX - noteHeadWidth, y: y(forPosition: position) - 0.5)
-            }
+    /// The ledger lines a note needs, centered at `centerX`.
+    private func ledgerLines(for note: StaffNote, centerX: CGFloat) -> some View {
+        ForEach(note.ledgerLinePositions, id: \.self) { position in
+            Rectangle()
+                .fill(Theme.staffInk)
+                .frame(width: noteHeadWidth * 2, height: 1)
+                .offset(x: centerX - noteHeadWidth, y: y(forPosition: position) - 0.5)
+        }
+    }
 
+    private func filledHead(_ note: StaffNote, style: some ShapeStyle, centerX: CGFloat) -> some View {
+        Ellipse()
+            .fill(style)
+            .frame(width: noteHeadWidth, height: lineSpacing)
+            .rotationEffect(.degrees(-20))
+            .offset(x: centerX - noteHeadWidth / 2, y: y(forPosition: note.position) - lineSpacing / 2)
+    }
+
+    /// The wrong key: a dashed, hollow head with its ledger lines and a "✕" mark,
+    /// so it reads as wrong without relying on color.
+    private func wrongHead(_ note: StaffNote, centerX: CGFloat) -> some View {
+        let headY = y(forPosition: note.position)
+        return ZStack(alignment: .topLeading) {
+            ledgerLines(for: note, centerX: centerX)
             Ellipse()
-                .fill(color)
+                .stroke(Theme.wrongNote, style: Theme.wrongNoteStroke(lineSpacing: lineSpacing))
                 .frame(width: noteHeadWidth, height: lineSpacing)
                 .rotationEffect(.degrees(-20))
-                .offset(x: centerX - noteHeadWidth / 2, y: y(forPosition: note.position) - lineSpacing / 2)
+                .offset(x: centerX - noteHeadWidth / 2, y: headY - lineSpacing / 2)
+            Image(systemName: "xmark")
+                .font(.system(size: lineSpacing * 0.55, weight: .bold))
+                .foregroundStyle(Theme.wrongNote)
+                .offset(x: centerX + noteHeadWidth * 0.6, y: headY - lineSpacing * 1.2)
         }
     }
 
@@ -165,9 +204,9 @@ struct StaffView: View {
     private var clefSymbol: some View {
         Text(clef.symbol)
             .font(.system(size: lineSpacing * symbolScale))
-            .foregroundStyle(.primary)
+            .foregroundStyle(Theme.staffInk)
             .fixedSize()
-            .padding(.leading, 4)
+            .padding(.leading, lineSpacing * 0.3)
             .offset(y: lineSpacing * symbolOffset)
     }
 
@@ -184,7 +223,7 @@ struct StaffView: View {
     private var symbolOffset: CGFloat {
         switch clef {
         case .treble: 0.2
-        case .bass: -0.3
+        case .bass: -0.7
         }
     }
 }
@@ -225,7 +264,7 @@ private func previewViewModel(
         func play(_ note: StaffNote) {
             inputService.send(.noteOn(channel: 0, note: UInt8(note.midiNote), velocity: 96))
         }
-        // The first note (turns gray), a wrong key (black note for 2 s), then the second note.
+        // The first note (turns faded), a wrong key (dashed for 2 s), then the second note.
         try? await Task.sleep(for: .seconds(1))
         play(model.notes[0])
         try? await Task.sleep(for: .seconds(1))

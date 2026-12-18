@@ -11,10 +11,10 @@ struct StaffViewModelTests {
     private let inputService = MockMIDIInputService()
 
     private func makeViewModel(
-        settings: PracticeSettings = .standard,
+        settings: PracticeSettings? = nil,
         feedbackDuration: Duration = .seconds(60)
     ) -> (StaffViewModel, MockPracticeSettingsStore) {
-        let store = MockPracticeSettingsStore(settings: settings)
+        let store = MockPracticeSettingsStore(settings: settings ?? .standard)
         let viewModel = StaffViewModel(
             settingsStore: store,
             bluetoothService: MockBluetoothMIDIService(),

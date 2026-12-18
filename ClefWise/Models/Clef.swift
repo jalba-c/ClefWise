@@ -4,7 +4,7 @@
 //
 
 /// The clef that sets which notes a staff's lines represent.
-enum Clef: CaseIterable, Codable {
+enum Clef: String, CaseIterable, Codable {
     /// Treble clef, also called the G clef: its curl wraps the G line.
     case treble
     /// Bass clef, also called the F clef: its dots surround the F line.
