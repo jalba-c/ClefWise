@@ -6,23 +6,21 @@
 import SwiftUI
 
 /// Practice settings: clef, note names, range and the letters the set draws from.
-/// Edits a draft and applies it on Done; Cancel discards it.
+/// Edits a draft (`PracticeSettingsEditor`) and applies it on Done; Cancel discards it.
 struct PracticeSettingsView: View {
-    let viewModel: StaffViewModel
-
     @Environment(\.dismiss) private var dismiss
-    @State private var draft: PracticeSettings
+    @State private var editor: PracticeSettingsEditor
 
     init(viewModel: StaffViewModel) {
-        self.viewModel = viewModel
-        _draft = State(initialValue: viewModel.settings)
+        _editor = State(initialValue: PracticeSettingsEditor(settings: viewModel.settings, onSave: viewModel.apply))
     }
 
     var body: some View {
         NavigationStack {
+            @Bindable var editor = editor
             Form {
                 Section("Clef") {
-                    Picker("Clef", selection: $draft.clef) {
+                    Picker("Clef", selection: $editor.draft.clef) {
                         ForEach(Clef.allCases, id: \.self) { clef in
                             Text(clef.title)
                                 .accessibilityLabel(clef.name)
@@ -34,7 +32,7 @@ struct PracticeSettingsView: View {
                 }
 
                 Section("Note names") {
-                    Picker("Note names", selection: $draft.notation) {
+                    Picker("Note names", selection: $editor.draft.notation) {
                         ForEach(NoteNotation.allCases, id: \.self) { notation in
                             Text(notation.title).tag(notation)
                         }
@@ -44,26 +42,24 @@ struct PracticeSettingsView: View {
                 }
 
                 Section {
-                    Toggle("Two ledger lines", isOn: $draft.usesExtendedRange)
+                    Toggle("Two ledger lines", isOn: $editor.draft.usesExtendedRange)
                 } header: {
                     Text("Range")
                 } footer: {
-                    Text(rangeFooter)
+                    Text(editor.draft.rangeFooter)
                 }
 
                 Section {
-                    LetterGrid(letters: $draft.letters, notation: draft.notation)
+                    LetterGrid(editor: editor)
                 } header: {
                     HStack {
                         Text("Notes to practice")
                         Spacer()
-                        Button("Select all") { draft.letters = Set(StaffNote.letters) }
-                            .disabled(draft.letters.isSuperset(of: StaffNote.letters))
+                        Button("Select all", action: editor.selectAllLetters)
+                            .disabled(editor.allLettersSelected)
                     }
                 } footer: {
-                    Text(draft.letters.isEmpty
-                         ? "Choose at least one note."
-                         : "Every octave of the chosen notes is used. Changing clef, range or notes starts a new set.")
+                    Text(editor.lettersFooter)
                 }
             }
             .navigationTitle("Practice settings")
@@ -74,50 +70,29 @@ struct PracticeSettingsView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") {
-                        viewModel.apply(draft)
+                        editor.save()
                         dismiss()
                     }
-                    .disabled(draft.letters.isEmpty)
+                    .disabled(!editor.canSave)
                 }
             }
         }
         .presentationDetents([.medium, .large])
     }
-
-    /// Both ranges for the draft clef, such as "C4 to B5 now · A3 to C6 when on".
-    private var rangeFooter: String {
-        let standard = rangeDescription(extended: false)
-        let extended = rangeDescription(extended: true)
-        return draft.usesExtendedRange
-            ? "\(extended) now · \(standard) when off"
-            : "\(standard) now · \(extended) when on"
-    }
-
-    /// Lowest to highest note of a range for the draft clef, in the draft notation, such as "C4 to B5".
-    private func rangeDescription(extended: Bool) -> String {
-        let notes = StaffNote.all(clef: draft.clef, extendedRange: extended)
-        guard let low = notes.first, let high = notes.last else { return "" }
-        return "\(low.name(in: draft.notation)) to \(high.name(in: draft.notation))"
-    }
 }
 
 /// A 4-column grid of letter toggles; a selected letter is filled.
 private struct LetterGrid: View {
-    @Binding var letters: Set<String>
-    let notation: NoteNotation
+    let editor: PracticeSettingsEditor
 
     var body: some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 4)) {
             ForEach(StaffNote.letters, id: \.self) { letter in
                 LetterToggle(
-                    title: notation.name(forLetter: letter),
-                    isSelected: letters.contains(letter)
+                    title: editor.draft.notation.name(forLetter: letter),
+                    isSelected: editor.isSelected(letter)
                 ) {
-                    if letters.contains(letter) {
-                        letters.remove(letter)
-                    } else {
-                        letters.insert(letter)
-                    }
+                    editor.toggle(letter)
                 }
             }
         }

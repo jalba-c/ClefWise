@@ -11,6 +11,7 @@ import SwiftUI
 struct ContentView: View {
     let midiDevicesViewModel: MIDIDevicesViewModel
     let staffViewModel: StaffViewModel
+    let instrumentOnboarding: InstrumentOnboarding
 
     /// The sheet on screen, if any.
     enum ActiveSheet: Identifiable {
@@ -21,8 +22,6 @@ struct ContentView: View {
     }
 
     @State private var activeSheet: ActiveSheet?
-    /// Set once any instrument connects; until then the Instrument sheet opens on launch.
-    @AppStorage("hasConnectedInstrument") private var hasConnectedInstrument = false
 
     private var connectedDeviceName: String? { midiDevicesViewModel.connectedDevice?.name }
 
@@ -59,14 +58,13 @@ struct ContentView: View {
         }
         .task { await midiDevicesViewModel.observe() }
         .onAppear {
-            if !hasConnectedInstrument && activeSheet == nil {
+            if activeSheet == nil,
+               instrumentOnboarding.shouldPromptOnLaunch(isInstrumentConnected: connectedDeviceName != nil) {
                 activeSheet = .instrument
             }
         }
         .onChange(of: connectedDeviceName != nil) { _, isConnected in
-            if isConnected {
-                hasConnectedInstrument = true
-            }
+            instrumentOnboarding.connectionChanged(isConnected: isConnected)
         }
     }
 }
@@ -80,6 +78,7 @@ struct ContentView: View {
             settingsStore: MockPracticeSettingsStore(),
             bluetoothService: bluetoothService,
             inputService: inputService
-        )
+        ),
+        instrumentOnboarding: InstrumentOnboarding(store: MockInstrumentHistoryStore())
     )
 }

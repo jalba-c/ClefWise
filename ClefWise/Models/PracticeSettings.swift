@@ -30,4 +30,20 @@ struct PracticeSettings: Codable, Equatable, Sendable {
         let range = usesExtendedRange ? "Two ledger lines" : "Standard range"
         return [notes, range, notation.title].joined(separator: " · ")
     }
+
+    /// Both ranges for this clef, the active one first, such as "C4 to B5 now · A3 to C6 when on".
+    var rangeFooter: String {
+        let standard = rangeDescription(extended: false)
+        let extended = rangeDescription(extended: true)
+        return usesExtendedRange
+            ? "\(extended) now · \(standard) when off"
+            : "\(standard) now · \(extended) when on"
+    }
+
+    /// Lowest to highest note of a range on this clef, in this notation, such as "C4 to B5".
+    func rangeDescription(extended: Bool) -> String {
+        let notes = StaffNote.all(clef: clef, extendedRange: extended)
+        guard let low = notes.first, let high = notes.last else { return "" }
+        return "\(low.name(in: notation)) to \(high.name(in: notation))"
+    }
 }
