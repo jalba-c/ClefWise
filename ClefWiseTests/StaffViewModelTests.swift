@@ -12,7 +12,8 @@ struct StaffViewModelTests {
 
     private func makeViewModel(
         settings: PracticeSettings? = nil,
-        feedbackDuration: Duration = .seconds(60)
+        feedbackDuration: Duration = .seconds(60),
+        newSetDelay: Duration = .seconds(60)
     ) -> (StaffViewModel, MockPracticeSettingsStore) {
         let store = MockPracticeSettingsStore(settings: settings ?? .standard)
         let viewModel = StaffViewModel(
@@ -20,7 +21,7 @@ struct StaffViewModelTests {
             bluetoothService: MockBluetoothMIDIService(),
             inputService: inputService,
             feedbackDuration: feedbackDuration,
-            newSetDelay: .seconds(60)
+            newSetDelay: newSetDelay
         )
         return (viewModel, store)
     }
@@ -160,6 +161,95 @@ struct StaffViewModelTests {
 
         try await waitUntil { viewModel.currentIndex == index + 1 }
         #expect(viewModel.wrongNote == nil)
+    }
+
+    @Test func finishingTheSetStartsANewOneAfterTheDelay() async throws {
+        let (viewModel, _) = makeViewModel(newSetDelay: .milliseconds(50))
+        let firstSet = viewModel.notes
+
+        for _ in 0..<StaffViewModel.noteCount {
+            try playCurrentNote(on: viewModel)
+        }
+        #expect(viewModel.isComplete)
+        #expect(viewModel.currentIndex == StaffViewModel.noteCount)
+
+        try await waitUntil { viewModel.currentIndex == 0 }
+        #expect(viewModel.notes.count == StaffViewModel.noteCount)
+        // 20 random notes from 14 matching the previous set exactly is vanishingly unlikely.
+        #expect(viewModel.notes != firstSet)
+    }
+
+    @Test func keysWhileAFinishedSetWaitsAreIgnored() throws {
+        let (viewModel, _) = makeViewModel()
+        let notes = viewModel.notes
+        for _ in 0..<StaffViewModel.noteCount {
+            try playCurrentNote(on: viewModel)
+        }
+
+        viewModel.handleNoteOn(60)
+        viewModel.handleNoteOn(62)
+
+        #expect(viewModel.currentIndex == StaffViewModel.noteCount)
+        #expect(viewModel.wrongNote == nil)
+        #expect(viewModel.notes == notes)
+    }
+
+    @Test(arguments: Clef.allCases)
+    func blackKeysAreIgnored(clef: Clef) {
+        var settings = PracticeSettings.standard
+        settings.clef = clef
+        let (viewModel, _) = makeViewModel(settings: settings)
+
+        viewModel.handleNoteOn(61)
+
+        #expect(viewModel.currentIndex == 0)
+        #expect(viewModel.wrongNote == nil)
+    }
+
+    @Test func correctKeyClearsAWrongNote() throws {
+        let (viewModel, _) = makeViewModel()
+        let current = try #require(viewModel.currentNote)
+        let wrong = StaffNote(clef: .treble, position: current.position == 0 ? 2 : 0)
+        viewModel.handleNoteOn(try #require(UInt8(exactly: wrong.midiNote)))
+        #expect(viewModel.wrongNote == wrong)
+
+        try playCurrentNote(on: viewModel)
+
+        #expect(viewModel.wrongNote == nil)
+        #expect(viewModel.currentIndex == 1)
+    }
+
+    // MARK: - Building sets
+
+    @Test func newSetsNeverRepeatANoteBackToBack() {
+        let (viewModel, _) = makeViewModel()
+        for _ in 0..<50 {
+            viewModel.newSet()
+            #expect(viewModel.notes.count == StaffViewModel.noteCount)
+            for (previous, next) in zip(viewModel.notes, viewModel.notes.dropFirst()) {
+                #expect(previous != next)
+            }
+        }
+    }
+
+    @Test func newSetsUseOnlyTheChosenLetters() {
+        var settings = PracticeSettings.standard
+        settings.letters = ["C", "E"]
+        let (viewModel, _) = makeViewModel(settings: settings)
+        for _ in 0..<20 {
+            viewModel.newSet()
+            #expect(viewModel.notes.count == StaffViewModel.noteCount)
+            #expect(viewModel.notes.allSatisfy { ["C", "E"].contains($0.letter) })
+        }
+    }
+
+    @Test(arguments: Clef.allCases, [false, true])
+    func aSingleLetterStillFillsTheSet(clef: Clef, extendedRange: Bool) {
+        let settings = PracticeSettings(clef: clef, letters: ["G"], usesExtendedRange: extendedRange, notation: .letters)
+        let (viewModel, _) = makeViewModel(settings: settings)
+
+        #expect(viewModel.notes.count == StaffViewModel.noteCount)
+        #expect(viewModel.notes.allSatisfy { $0.letter == "G" })
     }
 
     /// Suspends until `condition` holds, failing after `timeout`.

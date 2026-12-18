@@ -41,6 +41,44 @@ struct StaffNoteTests {
         #expect(StaffNote(clef: clef, midiNote: midiNote) == nil)
     }
 
+    // MARK: - Random notes
+
+    @Test(arguments: [UInt64(1), 42, 2026])
+    func randomNeverReturnsTheExcludedNoteWhenOthersExist(seed: UInt64) throws {
+        var generator = SeededRandomNumberGenerator(seed: seed)
+        let pool = StaffNote.all(clef: .treble, extendedRange: false)
+        let excluded = try #require(pool.first)
+
+        for _ in 0..<200 {
+            let note = try #require(StaffNote.random(from: pool, excluding: excluded, using: &generator))
+            #expect(note != excluded)
+            #expect(pool.contains(note))
+        }
+    }
+
+    @Test func randomReturnsTheOnlyNoteEvenWhenExcluded() {
+        var generator = SeededRandomNumberGenerator(seed: 7)
+        let only = StaffNote(clef: .bass, position: 4)
+
+        #expect(StaffNote.random(from: [only], excluding: only, using: &generator) == only)
+    }
+
+    @Test func randomFromAnEmptyPoolIsNil() {
+        var generator = SeededRandomNumberGenerator(seed: 7)
+
+        #expect(StaffNote.random(from: [], excluding: nil, using: &generator) == nil)
+    }
+
+    @Test func seededDrawsRepeat() {
+        let pool = StaffNote.all(clef: .treble, extendedRange: true)
+        var first = SeededRandomNumberGenerator(seed: 99)
+        var second = SeededRandomNumberGenerator(seed: 99)
+
+        let a = (0..<20).map { _ in StaffNote.random(from: pool, using: &first) }
+        let b = (0..<20).map { _ in StaffNote.random(from: pool, using: &second) }
+        #expect(a == b)
+    }
+
     @Test(arguments: Clef.allCases)
     func midiNoteRoundTrips(clef: Clef) throws {
         for note in StaffNote.all(clef: clef, extendedRange: true) {

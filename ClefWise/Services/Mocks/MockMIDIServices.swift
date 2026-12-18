@@ -24,8 +24,20 @@ final class MockBluetoothMIDIService: BluetoothMIDIServiceProtocol {
         store = devices
     }
 
-    func startScanning() {}
-    func stopScanning() {}
+    /// Whether the last scanning call started scanning; for tests.
+    private(set) var isScanning = false
+    private(set) var startScanningCount = 0
+    private(set) var stopScanningCount = 0
+
+    func startScanning() {
+        isScanning = true
+        startScanningCount += 1
+    }
+
+    func stopScanning() {
+        isScanning = false
+        stopScanningCount += 1
+    }
 
     func connect(id: UUID) { setState(.connected, for: id) }
     func disconnect(id: UUID) { setState(.disconnected, for: id) }
